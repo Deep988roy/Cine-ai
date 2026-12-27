@@ -1,0 +1,6 @@
+{
+  "name": "CinePulse AI",
+  "description": "AI movie live streaming with real-time chat, serialized audio stories & podcasts, Gemini AI lore, offline downloads, and ₹29 UPI subscriptions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

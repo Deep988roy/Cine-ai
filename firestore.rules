@@ -1,0 +1,379 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isCatalogAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email is string &&
+             request.auth.token.email.lower() == 'rasmoniroy.8005@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidHttpsUrl(url) {
+      return url is string && url.size() >= 8 && url.size() <= 1000 && url.matches('^https://.+');
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'SCI_FI', 'AI_NOIR', 'MYTHOLOGY', 'AUDIO_FICTION',
+        'TRUE_CRIME', 'TECH_PODCAST', 'MINDFULNESS'
+      ];
+    }
+
+    function isValidCoverPreset(preset) {
+      return preset in ['CYBERPUNK', 'MYTHOLOGY', 'THRILLER', 'TECH'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.subscriptionTier in ['FREE', 'PREMIUM_29'] &&
+             data.subscriptionExpiresAtMs is int && data.subscriptionExpiresAtMs >= 0 &&
+             data.premiereAlerts is bool &&
+             data.episodeAlerts is bool &&
+             data.downloadAlerts is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUpiTransaction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.txRef is string && data.txRef.size() >= 4 && data.txRef.size() <= 64 &&
+             data.txRef.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.planId == 'PREMIUM_29' &&
+             data.amountInr is int && data.amountInr == 29 &&
+             data.upiVpa is string && data.upiVpa.size() >= 3 && data.upiVpa.size() <= 100 &&
+             data.upiApp is string && data.upiApp.size() >= 1 && data.upiApp.size() <= 40 &&
+             data.status in ['INITIATED', 'SUCCESS', 'SUBMITTED', 'FAILED'] &&
+             (!('responseNote' in data) || (data.responseNote is string && data.responseNote.size() <= 200)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.streamId is string && data.streamId.size() >= 1 && data.streamId.size() <= 64 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+             data.senderTier in ['FREE', 'PREMIUM_29'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 280 &&
+             (!('reactionTag' in data) || (data.reactionTag is string && data.reactionTag.size() <= 24)) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidReminder(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.streamId is string && data.streamId.size() >= 1 && data.streamId.size() <= 64 &&
+             data.streamTitle is string && data.streamTitle.size() >= 1 && data.streamTitle.size() <= 120 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidCatalogMovie(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 160 &&
+             data.synopsis is string && data.synopsis.size() >= 1 && data.synopsis.size() <= 1000 &&
+             isValidCategory(data.category) &&
+             data.durationLabel is string && data.durationLabel.size() >= 1 && data.durationLabel.size() <= 40 &&
+             data.releaseYear is int && data.releaseYear >= 1900 && data.releaseYear <= 2100 &&
+             isValidHttpsUrl(data.streamUrl) &&
+             isValidHttpsUrl(data.downloadableUrl) &&
+             data.liveBroadcast is bool &&
+             data.activeViewers is int && data.activeViewers >= 0 && data.activeViewers <= 10000000 &&
+             data.requiredTier in ['FREE', 'PREMIUM_29'] &&
+             isValidCoverPreset(data.coverPreset) &&
+             (!('coverImageUrl' in data) || isValidHttpsUrl(data.coverImageUrl)) &&
+             data.directorAiModel is string && data.directorAiModel.size() >= 1 && data.directorAiModel.size() <= 80 &&
+             data.rating is string && data.rating.size() >= 1 && data.rating.size() <= 10 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCatalogSeries(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.creator is string && data.creator.size() >= 1 && data.creator.size() <= 80 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 1000 &&
+             isValidCategory(data.category) &&
+             data.kind in ['AUDIO_STORY', 'PODCAST'] &&
+             data.totalEpisodesLabel is string && data.totalEpisodesLabel.size() >= 1 && data.totalEpisodesLabel.size() <= 60 &&
+             data.rating is string && data.rating.size() >= 1 && data.rating.size() <= 10 &&
+             data.requiredTier in ['FREE', 'PREMIUM_29'] &&
+             isValidCoverPreset(data.coverPreset) &&
+             (!('coverImageUrl' in data) || isValidHttpsUrl(data.coverImageUrl)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCatalogEpisode(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.seriesId is string && data.seriesId.size() >= 1 && data.seriesId.size() <= 128 &&
+             data.seriesTitle is string && data.seriesTitle.size() >= 1 && data.seriesTitle.size() <= 120 &&
+             data.episodeNumber is int && data.episodeNumber >= 1 && data.episodeNumber <= 10000 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1000 &&
+             isValidCategory(data.category) &&
+             data.kind in ['AUDIO_STORY', 'PODCAST'] &&
+             data.durationSeconds is int && data.durationSeconds >= 1 && data.durationSeconds <= 86400 &&
+             isValidHttpsUrl(data.audioUrl) &&
+             data.requiredTier in ['FREE', 'PREMIUM_29'] &&
+             isValidCoverPreset(data.coverPreset) &&
+             (!('coverImageUrl' in data) || isValidHttpsUrl(data.coverImageUrl)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'email', 'subscriptionTier',
+                         'subscriptionExpiresAtMs', 'premiereAlerts', 'episodeAlerts',
+                         'downloadAlerts', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'photoUrl', 'subscriptionTier',
+                         'subscriptionExpiresAtMs', 'premiereAlerts', 'episodeAlerts',
+                         'downloadAlerts', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().email == existing().email &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'photoUrl', 'premiereAlerts', 'episodeAlerts',
+                           'downloadAlerts', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'subscriptionTier', 'subscriptionExpiresAtMs', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(txId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(txId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'txRef', 'planId', 'amountInr', 'upiVpa',
+                           'upiApp', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'txRef', 'planId', 'amountInr', 'upiVpa',
+                           'upiApp', 'status', 'responseNote', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidUpiTransaction(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(txId) &&
+                         isValidUpiTransaction(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().txRef == existing().txRef &&
+                         incoming().planId == existing().planId &&
+                         incoming().amountInr == existing().amountInr &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status == 'INITIATED' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'status', 'responseNote', 'updatedAt'
+                         ]);
+
+        allow delete: if false;
+      }
+
+      match /reminders/{streamId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(streamId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(streamId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().streamId == streamId &&
+                         incoming().keys().hasAll(['userId', 'streamId', 'streamTitle', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'streamId', 'streamTitle', 'createdAt']) &&
+                         isValidReminder(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(streamId);
+      }
+    }
+
+    match /streams/{streamId}/messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(streamId) && isValidId(messageId);
+      allow list: if isSignedIn() && isValidId(streamId);
+
+      allow create: if isSignedIn() &&
+                       isValidId(streamId) &&
+                       isValidId(messageId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().streamId == streamId &&
+                       incoming().keys().hasAll([
+                         'userId', 'streamId', 'senderName', 'senderTier', 'text', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'streamId', 'senderName', 'senderTier', 'text', 'reactionTag', 'createdAt'
+                       ]) &&
+                       isValidChatMessage(incoming());
+
+      allow update: if false;
+
+      allow delete: if isSignedIn() &&
+                       isValidId(streamId) &&
+                       isValidId(messageId) &&
+                       existing().userId == request.auth.uid;
+    }
+
+    match /catalogMovies/{movieId} {
+      allow get: if isSignedIn() && isValidId(movieId);
+      allow list: if isSignedIn();
+
+      allow create: if isCatalogAdmin() &&
+                       isValidId(movieId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'title', 'tagline', 'synopsis', 'category',
+                         'durationLabel', 'releaseYear', 'streamUrl', 'downloadableUrl',
+                         'liveBroadcast', 'activeViewers', 'requiredTier', 'coverPreset',
+                         'directorAiModel', 'rating', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'title', 'tagline', 'synopsis', 'category',
+                         'durationLabel', 'releaseYear', 'streamUrl', 'downloadableUrl',
+                         'liveBroadcast', 'activeViewers', 'requiredTier', 'coverPreset',
+                         'coverImageUrl', 'directorAiModel', 'rating', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCatalogMovie(incoming());
+
+      allow update: if isCatalogAdmin() &&
+                       isValidId(movieId) &&
+                       isValidCatalogMovie(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'title', 'tagline', 'synopsis', 'category',
+                         'durationLabel', 'releaseYear', 'streamUrl', 'downloadableUrl',
+                         'liveBroadcast', 'activeViewers', 'requiredTier', 'coverPreset',
+                         'coverImageUrl', 'directorAiModel', 'rating', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow delete: if isCatalogAdmin() && isValidId(movieId);
+    }
+
+    match /catalogSeries/{seriesId} {
+      allow get: if isSignedIn() && isValidId(seriesId);
+      allow list: if isSignedIn();
+
+      allow create: if isCatalogAdmin() &&
+                       isValidId(seriesId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'title', 'creator', 'description', 'category',
+                         'kind', 'totalEpisodesLabel', 'rating', 'requiredTier',
+                         'coverPreset', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'title', 'creator', 'description', 'category',
+                         'kind', 'totalEpisodesLabel', 'rating', 'requiredTier',
+                         'coverPreset', 'coverImageUrl', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCatalogSeries(incoming());
+
+      allow update: if isCatalogAdmin() &&
+                       isValidId(seriesId) &&
+                       isValidCatalogSeries(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'title', 'creator', 'description', 'category',
+                         'kind', 'totalEpisodesLabel', 'rating', 'requiredTier',
+                         'coverPreset', 'coverImageUrl', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow delete: if isCatalogAdmin() && isValidId(seriesId);
+
+      match /episodes/{episodeId} {
+        allow get: if isSignedIn() && isValidId(seriesId) && isValidId(episodeId);
+        allow list: if isSignedIn() && isValidId(seriesId);
+
+        allow create: if isCatalogAdmin() &&
+                         isValidId(seriesId) &&
+                         isValidId(episodeId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().seriesId == seriesId &&
+                         incoming().keys().hasAll([
+                           'ownerId', 'seriesId', 'seriesTitle', 'episodeNumber',
+                           'title', 'summary', 'category', 'kind', 'durationSeconds',
+                           'audioUrl', 'requiredTier', 'coverPreset', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'ownerId', 'seriesId', 'seriesTitle', 'episodeNumber',
+                           'title', 'summary', 'category', 'kind', 'durationSeconds',
+                           'audioUrl', 'requiredTier', 'coverPreset', 'coverImageUrl',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCatalogEpisode(incoming());
+
+        allow update: if isCatalogAdmin() &&
+                         isValidId(seriesId) &&
+                         isValidId(episodeId) &&
+                         isValidCatalogEpisode(incoming()) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().seriesId == existing().seriesId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().keys().hasOnly([
+                           'ownerId', 'seriesId', 'seriesTitle', 'episodeNumber',
+                           'title', 'summary', 'category', 'kind', 'durationSeconds',
+                           'audioUrl', 'requiredTier', 'coverPreset', 'coverImageUrl',
+                           'createdAt', 'updatedAt'
+                         ]);
+
+        allow delete: if isCatalogAdmin() && isValidId(seriesId) && isValidId(episodeId);
+      }
+    }
+  }
+}

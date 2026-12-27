@@ -1,0 +1,168 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account, ₹29 UPI subscription status, and notification preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the signed-in Google user." },
+        "displayName": { "type": "string", "description": "User display name from Google Sign-In or profile." },
+        "email": { "type": "string", "description": "User email address from Google Sign-In." },
+        "photoUrl": { "type": "string", "description": "Optional avatar photo URL." },
+        "subscriptionTier": { "type": "string", "enum": ["FREE", "PREMIUM_29"], "description": "Active membership tier; PREMIUM_29 unlocks all movies, audio stories, and offline downloads." },
+        "subscriptionExpiresAtMs": { "type": "integer", "description": "Epoch milliseconds when the active ₹29 subscription expires (0 for FREE)." },
+        "premiereAlerts": { "type": "boolean", "description": "Whether live movie premiere notifications are enabled." },
+        "episodeAlerts": { "type": "boolean", "description": "Whether new audio story/podcast episode notifications are enabled." },
+        "downloadAlerts": { "type": "boolean", "description": "Whether offline download completion notifications are enabled." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "email", "subscriptionTier", "subscriptionExpiresAtMs", "premiereAlerts", "episodeAlerts", "downloadAlerts", "createdAt", "updatedAt"]
+    },
+    "UpiTransaction": {
+      "title": "UpiTransaction",
+      "description": "UPI payment transaction record for the ₹29 CinePulse All-Access Pass.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "txRef": { "type": "string", "description": "Unique merchant transaction reference sent in the upi://pay intent." },
+        "planId": { "type": "string", "enum": ["PREMIUM_29"], "description": "Subscription plan identifier." },
+        "amountInr": { "type": "integer", "description": "Fixed UPI subscription charge in INR (29)." },
+        "upiVpa": { "type": "string", "description": "Payee UPI VPA address." },
+        "upiApp": { "type": "string", "description": "Selected or launched UPI app label." },
+        "status": { "type": "string", "enum": ["INITIATED", "SUCCESS", "SUBMITTED", "FAILED"], "description": "Transaction lifecycle status." },
+        "responseNote": { "type": "string", "description": "Optional status note returned by the UPI app or user confirmation." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "txRef", "planId", "amountInr", "upiVpa", "upiApp", "status", "createdAt", "updatedAt"]
+    },
+    "StreamChatMessage": {
+      "title": "StreamChatMessage",
+      "description": "Real-time watch-party chat message posted during an AI movie broadcast.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Author Firebase Auth UID." },
+        "streamId": { "type": "string", "description": "Movie stream room identifier matching the parent stream path." },
+        "senderName": { "type": "string", "description": "Author display name shown in chat." },
+        "senderTier": { "type": "string", "enum": ["FREE", "PREMIUM_29"], "description": "Author badge tier." },
+        "text": { "type": "string", "description": "Chat message body (1-280 chars)." },
+        "reactionTag": { "type": "string", "description": "Optional reaction tag such as FIRE or MIND_BLOWN." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "streamId", "senderName", "senderTier", "text", "createdAt"]
+    },
+    "PremiereReminder": {
+      "title": "PremiereReminder",
+      "description": "User-saved reminder for an AI movie broadcast.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "streamId": { "type": "string", "description": "Stream identifier." },
+        "streamTitle": { "type": "string", "description": "Movie or broadcast title." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "streamId", "streamTitle", "createdAt"]
+    },
+    "CatalogMovie": {
+      "title": "CatalogMovie",
+      "description": "Cloud-managed AI movie or webseries broadcast published from Creator Studio.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Admin Firebase Auth UID who published this title." },
+        "title": { "type": "string", "description": "Movie or webseries title (1-120 chars)." },
+        "tagline": { "type": "string", "description": "Short promotional tagline (1-160 chars)." },
+        "synopsis": { "type": "string", "description": "Full synopsis (1-1000 chars)." },
+        "category": { "type": "string", "description": "MediaCategory enum name." },
+        "durationLabel": { "type": "string", "description": "Duration or live status label (1-40 chars)." },
+        "releaseYear": { "type": "integer", "description": "Release year (1900-2100)." },
+        "streamUrl": { "type": "string", "description": "HTTPS video playback URL (MP4/HLS)." },
+        "downloadableUrl": { "type": "string", "description": "HTTPS downloadable MP4 URL." },
+        "liveBroadcast": { "type": "boolean", "description": "Whether the title appears as a live watch-party broadcast." },
+        "activeViewers": { "type": "integer", "description": "Displayed live viewer count." },
+        "requiredTier": { "type": "string", "enum": ["FREE", "PREMIUM_29"], "description": "Required access tier." },
+        "coverPreset": { "type": "string", "enum": ["CYBERPUNK", "MYTHOLOGY", "THRILLER", "TECH"], "description": "Fallback bundled poster artwork preset." },
+        "coverImageUrl": { "type": "string", "description": "Optional HTTPS custom cover artwork URL." },
+        "directorAiModel": { "type": "string", "description": "Creator studio or AI model label (1-80 chars)." },
+        "rating": { "type": "string", "description": "Rating label such as 4.8." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["ownerId", "title", "tagline", "synopsis", "category", "durationLabel", "releaseYear", "streamUrl", "downloadableUrl", "liveBroadcast", "activeViewers", "requiredTier", "coverPreset", "directorAiModel", "rating", "createdAt", "updatedAt"]
+    },
+    "CatalogSeries": {
+      "title": "CatalogSeries",
+      "description": "Cloud-managed audio story or podcast series published from Creator Studio.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Admin Firebase Auth UID who published this series." },
+        "title": { "type": "string", "description": "Series title (1-120 chars)." },
+        "creator": { "type": "string", "description": "Creator or studio name (1-80 chars)." },
+        "description": { "type": "string", "description": "Series synopsis (1-1000 chars)." },
+        "category": { "type": "string", "description": "MediaCategory enum name." },
+        "kind": { "type": "string", "enum": ["AUDIO_STORY", "PODCAST"], "description": "Series format." },
+        "totalEpisodesLabel": { "type": "string", "description": "Human-readable episodes summary (1-60 chars)." },
+        "rating": { "type": "string", "description": "Rating label such as 4.8." },
+        "requiredTier": { "type": "string", "enum": ["FREE", "PREMIUM_29"], "description": "Required access tier." },
+        "coverPreset": { "type": "string", "enum": ["CYBERPUNK", "MYTHOLOGY", "THRILLER", "TECH"], "description": "Fallback bundled artwork preset." },
+        "coverImageUrl": { "type": "string", "description": "Optional HTTPS custom cover artwork URL." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["ownerId", "title", "creator", "description", "category", "kind", "totalEpisodesLabel", "rating", "requiredTier", "coverPreset", "createdAt", "updatedAt"]
+    },
+    "CatalogEpisode": {
+      "title": "CatalogEpisode",
+      "description": "Individual episode belonging to a cloud-managed audio story or podcast series.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Admin Firebase Auth UID who published this episode." },
+        "seriesId": { "type": "string", "description": "Parent series document ID." },
+        "seriesTitle": { "type": "string", "description": "Parent series title." },
+        "episodeNumber": { "type": "integer", "description": "Episode number (1-10000)." },
+        "title": { "type": "string", "description": "Episode title (1-120 chars)." },
+        "summary": { "type": "string", "description": "Episode summary (1-1000 chars)." },
+        "category": { "type": "string", "description": "MediaCategory enum name." },
+        "kind": { "type": "string", "enum": ["AUDIO_STORY", "PODCAST"], "description": "Episode format." },
+        "durationSeconds": { "type": "integer", "description": "Duration in seconds (1-86400)." },
+        "audioUrl": { "type": "string", "description": "HTTPS audio playback/download URL (MP3/M4A/AAC)." },
+        "requiredTier": { "type": "string", "enum": ["FREE", "PREMIUM_29"], "description": "Required access tier." },
+        "coverPreset": { "type": "string", "enum": ["CYBERPUNK", "MYTHOLOGY", "THRILLER", "TECH"], "description": "Fallback bundled artwork preset." },
+        "coverImageUrl": { "type": "string", "description": "Optional HTTPS custom cover artwork URL." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["ownerId", "seriesId", "seriesTitle", "episodeNumber", "title", "summary", "category", "kind", "durationSeconds", "audioUrl", "requiredTier", "coverPreset", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile, ₹29 UPI subscription state, and notification settings."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/UpiTransaction" },
+      "description": "Per-user UPI payment transaction receipts."
+    },
+    "/users/{userId}/reminders/{streamId}": {
+      "schema": { "$ref": "#/entities/PremiereReminder" },
+      "description": "Per-user live premiere reminder subscriptions."
+    },
+    "/streams/{streamId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/StreamChatMessage" },
+      "description": "Real-time watch-party chat feed for a live AI movie stream."
+    },
+    "/catalogMovies/{movieId}": {
+      "schema": { "$ref": "#/entities/CatalogMovie" },
+      "description": "Cloud-published AI movies and webseries readable by signed-in users and writable by the studio admin."
+    },
+    "/catalogSeries/{seriesId}": {
+      "schema": { "$ref": "#/entities/CatalogSeries" },
+      "description": "Cloud-published audio story and podcast series readable by signed-in users and writable by the studio admin."
+    },
+    "/catalogSeries/{seriesId}/episodes/{episodeId}": {
+      "schema": { "$ref": "#/entities/CatalogEpisode" },
+      "description": "Episodes belonging to a cloud-published audio story or podcast series."
+    }
+  }
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-cinepuls-0d0290eb-098d-4772-997b-96f91046f143</string>
+    <string name="recaptcha_site_key" translatable="false">6LfzCEouAAAAADquEY6ZLxXtDQM9Jay4yvkP75nP</string>
+</resources>
